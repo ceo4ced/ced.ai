@@ -74,6 +74,18 @@ Strategic AI application: extraction, classification, summarization with traceab
 
 ---
 
+## Insights
+
+Thought leadership on disciplined AI engineering — pure functions, TDD, and regression testing for production-grade agentic AI systems.
+
+### Pure Functions: The Missing Discipline in Agentic AI
+- **Topic:** Why pure functions make AI agent pipelines testable, debuggable, and replaceable
+- **Key argument:** Most agentic AI systems are untestable black boxes. Pure functions fix this — each agent step becomes independently testable and replaceable.
+- **Proof point:** 406 tests on a production AI system caught 3 classification edge cases during a model upgrade.
+- **URL:** https://ced.ai/insights/pure-functions-agentic-ai
+
+---
+
 ## Services
 
 - **AI Strategy** — Assessment and roadmapping for AI adoption
@@ -140,6 +152,8 @@ A: Contact form at ced.ai/contact or email hello@ced.ai. We reply within 48 hour
 - CompSci Pillar: https://ced.ai/approach/compsci/
 - CogSci Pillar: https://ced.ai/approach/cogsci/
 - AI Pillar: https://ced.ai/approach/ai/
+- Insights: https://ced.ai/insights/
+- Pure Functions in Agentic AI: https://ced.ai/insights/pure-functions-agentic-ai/
 - Case Studies: https://ced.ai/work/
 - SSA / Bid Manager: https://ced.ai/work/bid-manager/
 - NCCA Zoom Tracker: https://ced.ai/work/ncca-zoom/
