@@ -1,0 +1,73 @@
+---
+import InsightLayout from '../../layouts/InsightLayout.astro';
+import { getCollection, render } from 'astro:content';
+
+export async function getStaticPaths() {
+    const insights = await getCollection('insights');
+    return insights.map((entry) => ({
+        params: { slug: entry.id },
+        props: { entry },
+    }));
+}
+
+const { entry } = Astro.props;
+const { Content } = await render(entry);
+
+const schema = {
+    "@context": "https://schema.org",
+    "@graph": [
+        {
+            "@type": "Article",
+            "headline": entry.data.title,
+            "description": entry.data.description,
+            "url": `https://ced.ai/insights/${entry.id}`,
+            "datePublished": entry.data.date.toISOString(),
+            "author": {
+                "@type": "Person",
+                "name": "Cedric Williams",
+                "@id": "https://ced.ai/#founder"
+            },
+            "publisher": {
+                "@type": "Organization",
+                "name": "ced.ai",
+                "@id": "https://ced.ai/#organization"
+            },
+            "keywords": entry.data.tags.join(", "),
+            "speakable": {
+                "@type": "SpeakableSpecification",
+                "cssSelector": [".insight-hero-title", ".insight-content p:first-of-type"]
+            }
+        },
+        ...(entry.data.youtubeId ? [{
+            "@type": "VideoObject",
+            "name": entry.data.title,
+            "description": entry.data.description,
+            "thumbnailUrl": `https://img.youtube.com/vi/${entry.data.youtubeId}/maxresdefault.jpg`,
+            "uploadDate": entry.data.date.toISOString(),
+            "embedUrl": `https://www.youtube-nocookie.com/embed/${entry.data.youtubeId}`,
+            "contentUrl": `https://www.youtube.com/watch?v=${entry.data.youtubeId}`
+        }] : []),
+        {
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+                { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://ced.ai" },
+                { "@type": "ListItem", "position": 2, "name": "Insights", "item": "https://ced.ai/insights" },
+                { "@type": "ListItem", "position": 3, "name": entry.data.title, "item": `https://ced.ai/insights/${entry.id}` }
+            ]
+        }
+    ]
+};
+---
+
+<InsightLayout
+    title={entry.data.title}
+    description={entry.data.description}
+    date={entry.data.date}
+    youtubeId={entry.data.youtubeId}
+    category={entry.data.category}
+    readTime={entry.data.readTime}
+    videoLength={entry.data.videoLength}
+    schema={schema}
+>
+    <Content />
+</InsightLayout>
