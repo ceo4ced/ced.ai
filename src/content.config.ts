@@ -20,4 +20,18 @@ const work = defineCollection({
     }),
 });
 
-export const collections = { work };
+const insights = defineCollection({
+    loader: glob({ pattern: '**/*.mdx', base: './src/content/insights' }),
+    schema: z.object({
+        title: z.string(),
+        description: z.string(),
+        date: z.coerce.date(),
+        youtubeId: z.string().optional(),
+        tags: z.array(z.string()),
+        category: z.enum(['strategy', 'methodology', 'case-insight', 'industry']),
+        readTime: z.string(),
+        videoLength: z.string().optional(),
+    }),
+});
+
+export const collections = { work, insights };
