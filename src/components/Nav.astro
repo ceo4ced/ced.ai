@@ -12,6 +12,7 @@ const path = currentPath || Astro.url.pathname;
     <ul class="nav-links">
         <li><a href="/approach" class:list={[{ active: path.startsWith('/approach') }]}>Approach</a></li>
         <li><a href="/work" class:list={[{ active: path.startsWith('/work') }]}>Case Studies</a></li>
+        <li><a href="/insights" class:list={[{ active: path.startsWith('/insights') }]}>Insights</a></li>
         <li><a href="/contact" class:list={[{ active: path.startsWith('/contact') }]}>Start</a></li>
     </ul>
     <div style="display: flex; gap: 8px; align-items: center;">
@@ -47,6 +48,7 @@ const path = currentPath || Astro.url.pathname;
         <li><a href="/" class:list={[{ active: path === '/' }]}>Home</a></li>
         <li><a href="/approach" class:list={[{ active: path.startsWith('/approach') }]}>Approach</a></li>
         <li><a href="/work" class:list={[{ active: path.startsWith('/work') }]}>Case Studies</a></li>
+        <li><a href="/insights" class:list={[{ active: path.startsWith('/insights') }]}>Insights</a></li>
         <li><a href="/contact" class:list={[{ active: path.startsWith('/contact') }]}>Start an Engagement</a></li>
     </ul>
 </div>

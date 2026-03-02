@@ -1,0 +1,184 @@
+---
+import PageLayout from '../../layouts/PageLayout.astro';
+import InsightCard from '../../components/InsightCard.astro';
+import CTASection from '../../components/CTASection.astro';
+import { getCollection } from 'astro:content';
+
+const insights = (await getCollection('insights')).sort(
+    (a, b) => b.data.date.getTime() - a.data.date.getTime()
+);
+
+const categories = ['all', 'strategy', 'methodology', 'case-insight', 'industry'];
+
+const schema = {
+    "@context": "https://schema.org",
+    "@graph": [
+        {
+            "@type": "CollectionPage",
+            "name": "Insights — ced.ai",
+            "description": "Thought leadership on disciplined AI engineering: pure functions, TDD, and regression testing for production-grade agentic AI systems.",
+            "url": "https://ced.ai/insights",
+            "isPartOf": { "@id": "https://ced.ai/#website" }
+        },
+        {
+            "@type": "ItemList",
+            "name": "ced.ai Insights",
+            "itemListElement": insights.map((post, i) => ({
+                "@type": "ListItem",
+                "position": i + 1,
+                "url": `https://ced.ai/insights/${post.id}`,
+                "name": post.data.title,
+                "description": post.data.description
+            }))
+        },
+        {
+            "@type": "FAQPage",
+            "mainEntity": [
+                {
+                    "@type": "Question",
+                    "name": "Why does ced.ai advocate for pure functions in AI agent development?",
+                    "acceptedAnswer": {
+                        "@type": "Answer",
+                        "text": "Pure functions make AI agent pipelines testable, debuggable, and replaceable. Each agent step has no side effects and returns the same output for the same input. This means you can unit test each stage independently, swap models without breaking the pipeline, and isolate failures when they occur. ced.ai's bid automation system has 406 tests built on this architecture."
+                    }
+                }
+            ]
+        },
+        {
+            "@type": "WebPage",
+            "name": "ced.ai Insights",
+            "url": "https://ced.ai/insights",
+            "speakable": {
+                "@type": "SpeakableSpecification",
+                "cssSelector": [".page-intro", ".insight-description"]
+            }
+        }
+    ]
+};
+---
+
+<PageLayout
+    title="Insights | ced.ai — Pure Functions, TDD, and Agentic AI"
+    description="Thought leadership on disciplined AI engineering. Why pure functions, TDD, and regression testing are the future of building production-grade AI agent systems."
+    schema={schema}
+>
+    <header class="page-header">
+        <p class="page-label">Insights</p>
+        <h1 class="page-title">Engineering discipline for agentic AI.</h1>
+        <p class="page-intro">
+            Pure functions. Test-driven development. Regression testing. The same engineering discipline that makes traditional software reliable — applied to AI agents that actually survive production.
+        </p>
+    </header>
+
+    <section class="insights-section">
+        <div class="insights-container">
+            <div class="category-filters" role="tablist" aria-label="Filter by category">
+                {categories.map(cat => (
+                    <button
+                        class="category-tab"
+                        data-category={cat}
+                        role="tab"
+                        aria-selected={cat === 'all' ? 'true' : 'false'}
+                    >
+                        {cat === 'all' ? 'All' : cat === 'case-insight' ? 'Case Insight' : cat.charAt(0).toUpperCase() + cat.slice(1)}
+                    </button>
+                ))}
+            </div>
+
+            <div class="insights-grid">
+                {insights.map(post => (
+                    <div class="insight-grid-item" data-category={post.data.category}>
+                        <InsightCard
+                            href={`/insights/${post.id}`}
+                            title={post.data.title}
+                            description={post.data.description}
+                            date={post.data.date}
+                            readTime={post.data.readTime}
+                            category={post.data.category}
+                            videoLength={post.data.videoLength}
+                        />
+                    </div>
+                ))}
+            </div>
+        </div>
+    </section>
+
+    <CTASection
+        label="Have a challenge?"
+        title="Let's build something that works."
+        description="We apply the same engineering discipline we write about. If you have an AI challenge, let's talk."
+        buttonText="Start a Conversation"
+        buttonHref="/contact"
+    />
+</PageLayout>
+
+<script>
+    const tabs = document.querySelectorAll('.category-tab');
+    const items = document.querySelectorAll('.insight-grid-item');
+
+    tabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+            const category = tab.getAttribute('data-category');
+
+            tabs.forEach(t => t.setAttribute('aria-selected', 'false'));
+            tab.setAttribute('aria-selected', 'true');
+
+            items.forEach(item => {
+                if (category === 'all' || item.getAttribute('data-category') === category) {
+                    (item as HTMLElement).style.display = '';
+                } else {
+                    (item as HTMLElement).style.display = 'none';
+                }
+            });
+        });
+    });
+</script>
+
+<style>
+    .insights-section { padding: 0 48px 100px; }
+    .insights-container { max-width: 1100px; margin: 0 auto; }
+
+    .category-filters {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 40px;
+        flex-wrap: wrap;
+    }
+
+    .category-tab {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 12px;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        padding: 8px 16px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: transparent;
+        color: var(--text-muted);
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+
+    .category-tab[aria-selected="true"] {
+        background: var(--ced-blue);
+        color: white;
+        border-color: var(--ced-blue);
+    }
+
+    .category-tab:hover:not([aria-selected="true"]) {
+        border-color: var(--text-muted);
+        color: var(--text-primary);
+    }
+
+    .insights-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+        gap: 24px;
+    }
+
+    @media (max-width: 900px) { .insights-section { padding: 0 32px 80px; } }
+    @media (max-width: 700px) {
+        .insights-section { padding: 0 24px 60px; }
+        .insights-grid { grid-template-columns: 1fr; }
+    }
+</style>
