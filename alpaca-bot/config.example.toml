@@ -7,3 +7,10 @@ live = false  # set to true for live trading (use with caution!)
 symbols = ["AAPL", "SPY", "BTC/USD", "ETH/USD"]
 interval_secs = 60
 max_position_pct = 5.0  # max % of equity per position
+
+# Optional: SpaceTimeDB for real-time state sync and monitoring
+# Remove this section to run without SpaceTimeDB
+[spacetimedb]
+host = "http://localhost:3000"        # or "https://maincloud.spacetimedb.com"
+database = "alpaca-bot"
+enabled = true

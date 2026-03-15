@@ -5,6 +5,15 @@ use std::path::Path;
 pub struct Config {
     pub alpaca: AlpacaConfig,
     pub trading: TradingConfig,
+    pub spacetimedb: Option<SpacetimeDbConfig>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct SpacetimeDbConfig {
+    pub host: String,
+    pub database: String,
+    #[serde(default = "default_true")]
+    pub enabled: bool,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -26,6 +35,10 @@ pub struct TradingConfig {
 
 fn default_false() -> bool {
     false
+}
+
+fn default_true() -> bool {
+    true
 }
 
 fn default_interval() -> u64 {

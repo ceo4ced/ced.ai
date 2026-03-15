@@ -1,0 +1,12 @@
+[package]
+name = "alpaca-stdb"
+version = "0.1.0"
+edition = "2021"
+description = "SpaceTimeDB module for Alpaca trading bot state and monitoring"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+spacetimedb = "1.0"
+log = "0.4"

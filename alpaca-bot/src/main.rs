@@ -1,11 +1,13 @@
 mod client;
 mod config;
 mod engine;
+mod stdb;
 mod strategy;
 
 use crate::client::AlpacaClient;
 use crate::config::Config;
 use crate::engine::Engine;
+use crate::stdb::StdbClient;
 use crate::strategy::{SmaCrossover, Strategy};
 use anyhow::Result;
 use clap::{Parser, Subcommand};
@@ -51,11 +53,36 @@ async fn main() -> Result<()> {
 
     let client = Arc::new(AlpacaClient::new(&config.alpaca)?);
 
+    // Initialize SpaceTimeDB client if configured
+    let stdb = match &config.spacetimedb {
+        Some(stdb_config) if stdb_config.enabled => {
+            info!(
+                host = %stdb_config.host,
+                database = %stdb_config.database,
+                "Connecting to SpaceTimeDB"
+            );
+            match StdbClient::new(&stdb_config.host, &stdb_config.database) {
+                Ok(client) => {
+                    info!("SpaceTimeDB client initialized");
+                    Some(Arc::new(client))
+                }
+                Err(e) => {
+                    tracing::warn!(error = %e, "Failed to create SpaceTimeDB client, continuing without it");
+                    None
+                }
+            }
+        }
+        _ => {
+            info!("SpaceTimeDB not configured, running without state sync");
+            None
+        }
+    };
+
     let strategies: Vec<Box<dyn Strategy>> = vec![
         Box::new(SmaCrossover::new(10, 30)),
     ];
 
-    let engine = Engine::new(client, config.trading.clone(), strategies);
+    let mut engine = Engine::new(client, config.trading.clone(), strategies, stdb);
 
     match cli.command {
         Command::Status => {
