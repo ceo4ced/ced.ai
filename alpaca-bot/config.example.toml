@@ -1,0 +1,9 @@
+[alpaca]
+api_key = "YOUR_ALPACA_API_KEY"
+api_secret = "YOUR_ALPACA_API_SECRET"
+live = false  # set to true for live trading (use with caution!)
+
+[trading]
+symbols = ["AAPL", "SPY", "BTC/USD", "ETH/USD"]
+interval_secs = 60
+max_position_pct = 5.0  # max % of equity per position
