@@ -1,20 +1,37 @@
 """
-OSINT tool registry — defines Claude tool schemas and dispatches execution.
+OSINT tool registry — all tools are API-based. No scraping.
+
+Tool summary:
+  web_search          Brave Search API  (BRAVE_API_KEY required; DDG fallback)
+  enrich_person       People Data Labs   (PDL_API_KEY required — free tier)
+  search_court_records CourtListener     (free, no key needed)
+  check_sex_offender  NSOPW federal      (free, government API)
+  search_property     ATTOM / ESTATED    (paid — ATTOM_API_KEY or ESTATED_API_KEY)
+  search_sec_edgar    SEC EDGAR          (free, no key needed)
+  search_github       GitHub REST API    (free; GITHUB_TOKEN raises rate limit)
 """
 
 from .web_search import web_search
-from .url_fetcher import fetch_url
+from .person_enrichment import enrich_person
+from .court_records import search_court_records
+from .sex_offender_check import check_sex_offender_registry
+from .property_records import search_property_records
 from .sec_edgar import search_sec_edgar
 from .github_api import search_github
 
+
 TOOL_DEFINITIONS = [
+
+    # ------------------------------------------------------------------
+    # 1. Web search
+    # ------------------------------------------------------------------
     {
         "name": "web_search",
         "description": (
-            "Search the web for publicly available information about a person or company. "
-            "Use this to find news articles, press releases, LinkedIn snippets, bio pages, "
-            "company websites, and other public content. Run multiple targeted queries to "
-            "triangulate information (e.g., name + company, name + title, name + news)."
+            "Search the web via Brave Search API for publicly available information. "
+            "Use for: news articles, press releases, LinkedIn bio snippets, company pages, "
+            "social media profiles, professional bios, sports affiliations, and general background. "
+            "Run multiple targeted queries — name alone, name + company, name + city, etc."
         ),
         "input_schema": {
             "type": "object",
@@ -22,107 +39,280 @@ TOOL_DEFINITIONS = [
                 "query": {
                     "type": "string",
                     "description": (
-                        "The search query. Be specific — include name and context. "
-                        "Examples: 'John Smith CEO TechCorp', 'Jane Doe attorney LinkedIn', "
-                        "'Bob Johnson engineer GitHub site:linkedin.com'"
+                        "Search query. Be specific. Examples: "
+                        "'John Smith CEO TechCorp LinkedIn', "
+                        "'Jane Doe attorney Dallas news', "
+                        "'Bob Johnson married kids Chicago Tribune'"
                     )
                 },
                 "num_results": {
                     "type": "integer",
-                    "description": "Number of results to return (1-20). Default is 10.",
+                    "description": "Results to return (1-20). Default: 10.",
                     "default": 10
                 }
             },
             "required": ["query"]
         }
     },
+
+    # ------------------------------------------------------------------
+    # 2. Person enrichment (PDL) — education, social profiles, occupation
+    # ------------------------------------------------------------------
     {
-        "name": "fetch_url",
+        "name": "enrich_person",
         "description": (
-            "Fetch and extract readable text from a specific URL. Use this to read the "
-            "full content of a webpage found via web_search — e.g., a LinkedIn public "
-            "profile, a company bio page, a news article, or an SEC filing document."
+            "Enrich a person's profile via People Data Labs (PDL). Returns: "
+            "education history (colleges attended, degrees), full employment history, "
+            "occupation/job title, social media profile URLs (LinkedIn, Twitter/X, "
+            "Facebook, GitHub, Instagram), location, age range, inferred salary, "
+            "skills, interests, and languages. "
+            "Requires PDL_API_KEY (free tier: 100 credits)."
         ),
         "input_schema": {
             "type": "object",
             "properties": {
-                "url": {
+                "name": {
                     "type": "string",
-                    "description": "The full URL to fetch (must start with http:// or https://)."
+                    "description": "Full name of the person."
+                },
+                "email": {
+                    "type": "string",
+                    "description": "Known email address (improves match accuracy)."
+                },
+                "company": {
+                    "type": "string",
+                    "description": "Current or recent employer (improves match accuracy)."
+                },
+                "location": {
+                    "type": "string",
+                    "description": "City, state, or country (improves match accuracy)."
+                },
+                "linkedin_url": {
+                    "type": "string",
+                    "description": "LinkedIn profile URL (highest confidence match)."
                 }
             },
-            "required": ["url"]
+            "required": ["name"]
         }
     },
+
+    # ------------------------------------------------------------------
+    # 3. Federal court records (CourtListener — free)
+    # ------------------------------------------------------------------
+    {
+        "name": "search_court_records",
+        "description": (
+            "Search federal court records via CourtListener for lawsuits, civil judgments, "
+            "and criminal cases where this person appears as a named party. "
+            "Covers all U.S. federal courts (district, circuit, Supreme Court) and some "
+            "state appellate courts. Free API — no key required."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "name": {
+                    "type": "string",
+                    "description": "Full name to search for as a party in court cases."
+                },
+                "state": {
+                    "type": "string",
+                    "description": "Optional 2-letter state abbreviation to narrow results (e.g., 'TX')."
+                },
+                "case_type": {
+                    "type": "string",
+                    "enum": ["civil", "criminal"],
+                    "description": "Optional filter for case type."
+                }
+            },
+            "required": ["name"]
+        }
+    },
+
+    # ------------------------------------------------------------------
+    # 4. Sex offender registry (NSOPW — free, federal government)
+    # ------------------------------------------------------------------
+    {
+        "name": "check_sex_offender_registry",
+        "description": (
+            "Check the National Sex Offender Public Website (NSOPW) — a free federal "
+            "government API aggregating sex offender registries from all 50 states, D.C., "
+            "U.S. territories, and tribal jurisdictions. Returns any registry matches "
+            "including offense details and registry links."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "first_name": {
+                    "type": "string",
+                    "description": "First name of the person."
+                },
+                "last_name": {
+                    "type": "string",
+                    "description": "Last name of the person."
+                },
+                "state": {
+                    "type": "string",
+                    "description": "Optional 2-letter state abbreviation to limit search scope."
+                },
+                "city": {
+                    "type": "string",
+                    "description": "Optional city to narrow results."
+                },
+                "zip_code": {
+                    "type": "string",
+                    "description": "Optional ZIP code to narrow results."
+                }
+            },
+            "required": ["first_name", "last_name"]
+        }
+    },
+
+    # ------------------------------------------------------------------
+    # 5. Property records (ATTOM / ESTATED — requires API key)
+    # ------------------------------------------------------------------
+    {
+        "name": "search_property_records",
+        "description": (
+            "Look up property ownership records to determine homeowner status, "
+            "property address, assessed value, year built, and sale history. "
+            "Requires ATTOM_API_KEY (commercial) or ESTATED_API_KEY (100 free/month). "
+            "For address-based search, use an address discovered from other tools first. "
+            "Property records are public record — this lookup is legal."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "name": {
+                    "type": "string",
+                    "description": "Owner name (person's full name) for owner-name search."
+                },
+                "address": {
+                    "type": "string",
+                    "description": "Street address (e.g., '123 Main St') — most accurate method."
+                },
+                "city": {
+                    "type": "string",
+                    "description": "City name."
+                },
+                "state": {
+                    "type": "string",
+                    "description": "2-letter state abbreviation."
+                },
+                "zip_code": {
+                    "type": "string",
+                    "description": "ZIP code."
+                }
+            },
+            "required": []
+        }
+    },
+
+    # ------------------------------------------------------------------
+    # 6. SEC EDGAR — corporate filings (free)
+    # ------------------------------------------------------------------
     {
         "name": "search_sec_edgar",
         "description": (
-            "Search SEC EDGAR for public filings related to a person or company. "
-            "Finds executive disclosures, insider trading (Form 4), proxy statements "
-            "(DEF 14A), registration statements (S-1), and annual reports (10-K). "
-            "Useful for verifying executive roles, compensation, stock ownership, and "
-            "corporate affiliations at public companies."
+            "Search SEC EDGAR public filings for executive disclosures, insider trading "
+            "(Form 4), proxy statements (DEF 14A), annual reports (10-K), and IPO filings. "
+            "Verifies executive roles, compensation, stock ownership, and board memberships "
+            "at U.S. publicly traded companies. Free API."
         ),
         "input_schema": {
             "type": "object",
             "properties": {
                 "query": {
                     "type": "string",
-                    "description": "Person's name or company name to search for in SEC filings."
+                    "description": "Person's name or company name to search in SEC filings."
                 },
                 "form_types": {
                     "type": "array",
                     "items": {"type": "string"},
                     "description": (
-                        "Optional list of SEC form types to filter by. "
-                        "Common values: '4' (insider transactions), 'DEF 14A' (proxy/exec comp), "
-                        "'10-K' (annual report), 'S-1' (IPO registration). "
-                        "Leave empty to search all forms."
+                        "Optional SEC form type filter. Common: '4' (insider trades), "
+                        "'DEF 14A' (proxy/exec comp), '10-K' (annual), 'S-1' (IPO)."
                     )
                 }
             },
             "required": ["query"]
         }
     },
+
+    # ------------------------------------------------------------------
+    # 7. GitHub — public technical profile (free)
+    # ------------------------------------------------------------------
     {
         "name": "search_github",
         "description": (
-            "Search GitHub for public profiles and repositories associated with a person. "
-            "Returns profile bio, company affiliation, public email, location, recent repos, "
-            "primary languages, and follower count. Useful for technical professionals."
+            "Search GitHub for public profiles. Returns: bio, company, location, "
+            "public email, blog/website, follower count, top languages, and recent "
+            "public repositories. Useful for technical professionals."
         ),
         "input_schema": {
             "type": "object",
             "properties": {
                 "query": {
                     "type": "string",
-                    "description": (
-                        "Name or likely GitHub username to search for. "
-                        "Include company or location to narrow results if name is common."
-                    )
+                    "description": "Name or probable username to search. Include company or location to narrow common names."
                 }
             },
             "required": ["query"]
         }
-    }
+    },
 ]
 
 
+# ------------------------------------------------------------------
+# Tool dispatcher
+# ------------------------------------------------------------------
+
 def execute_tool(name: str, input_data: dict) -> str:
-    """Dispatch a tool call by name and return its string result."""
-    if name == "web_search":
-        return web_search(
-            query=input_data.get("query", ""),
-            num_results=input_data.get("num_results", 10)
-        )
-    elif name == "fetch_url":
-        return fetch_url(url=input_data.get("url", ""))
-    elif name == "search_sec_edgar":
-        return search_sec_edgar(
-            query=input_data.get("query", ""),
-            form_types=input_data.get("form_types")
-        )
-    elif name == "search_github":
-        return search_github(query=input_data.get("query", ""))
-    else:
+    """Dispatch a tool call and return its string result."""
+    dispatch = {
+        "web_search": lambda d: web_search(
+            query=d.get("query", ""),
+            num_results=d.get("num_results", 10),
+        ),
+        "enrich_person": lambda d: enrich_person(
+            name=d.get("name", ""),
+            email=d.get("email"),
+            company=d.get("company"),
+            location=d.get("location"),
+            linkedin_url=d.get("linkedin_url"),
+        ),
+        "search_court_records": lambda d: search_court_records(
+            name=d.get("name", ""),
+            state=d.get("state"),
+            case_type=d.get("case_type"),
+        ),
+        "check_sex_offender_registry": lambda d: check_sex_offender_registry(
+            first_name=d.get("first_name", ""),
+            last_name=d.get("last_name", ""),
+            state=d.get("state"),
+            city=d.get("city"),
+            zip_code=d.get("zip_code"),
+        ),
+        "search_property_records": lambda d: search_property_records(
+            name=d.get("name"),
+            address=d.get("address"),
+            city=d.get("city"),
+            state=d.get("state"),
+            zip_code=d.get("zip_code"),
+        ),
+        "search_sec_edgar": lambda d: search_sec_edgar(
+            query=d.get("query", ""),
+            form_types=d.get("form_types"),
+        ),
+        "search_github": lambda d: search_github(
+            query=d.get("query", ""),
+        ),
+    }
+
+    handler = dispatch.get(name)
+    if not handler:
         return f"Error: unknown tool '{name}'"
+
+    try:
+        return handler(input_data)
+    except Exception as exc:
+        return f"Tool '{name}' raised an exception: {exc}"

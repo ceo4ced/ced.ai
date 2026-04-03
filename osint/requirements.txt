@@ -1,5 +1,10 @@
+# Core
 anthropic>=0.40.0
-duckduckgo-search>=6.0.0
 requests>=2.31.0
+
+# HTML parsing (for BeautifulSoup — still used by url_fetcher.py if needed separately)
 beautifulsoup4>=4.12.0
 lxml>=5.0.0
+
+# Web search fallback (only used when BRAVE_API_KEY is not set)
+duckduckgo-search>=6.0.0
