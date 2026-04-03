@@ -45,6 +45,7 @@ through legal, API-based sources. No scraping. No hacking. No unauthorized acces
 **Step 3 — Professional & financial**
 - `search_sec_edgar`: Form 4, DEF 14A for exec/board roles
 - `search_github`: technical profile
+- `search_patents`: always run — searches USPTO PatentsView for inventor credits
 
 **Step 4 — Property**
 - `search_property_records`: use address from Step 1 if found; or search by name + state
@@ -100,6 +101,11 @@ List each platform with its URL. Sources: PDL enrichment, web search.
 ## Technical Presence
 (GitHub: bio, company affiliation, top languages, notable repos)
 
+## Patents & Inventions
+(PatentsView/USPTO results: patent numbers, titles, grant dates, assignee companies, co-inventors.
+ Note total count. If none found, write "No U.S. patents found in USPTO database."
+ Include EPO international results if EPO_OPS_KEY was set.)
+
 ## Personal Background
 *(All data from public sources only — news, public records, social media)*
 - **Marital status** — married / single / unknown (cite source)
@@ -140,6 +146,8 @@ List every source queried, key used (yes/no), and whether data was found:
 - Property records (ATTOM/ESTATED): [found / not found / key not set]
 - SEC EDGAR: [found / not found]
 - GitHub: [found / not found]
+- PatentsView (USPTO): [found N patents / not found]
+- EPO OPS (international): [found / not found / key not set]
 
 ---
 *Note on limitations: This report is derived solely from publicly available information

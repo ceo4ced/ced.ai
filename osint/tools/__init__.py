@@ -2,13 +2,14 @@
 OSINT tool registry — all tools are API-based. No scraping.
 
 Tool summary:
-  web_search          Brave Search API  (BRAVE_API_KEY required; DDG fallback)
-  enrich_person       People Data Labs   (PDL_API_KEY required — free tier)
-  search_court_records CourtListener     (free, no key needed)
-  check_sex_offender  NSOPW federal      (free, government API)
-  search_property     ATTOM / ESTATED    (paid — ATTOM_API_KEY or ESTATED_API_KEY)
-  search_sec_edgar    SEC EDGAR          (free, no key needed)
-  search_github       GitHub REST API    (free; GITHUB_TOKEN raises rate limit)
+  web_search            Brave Search API  (BRAVE_API_KEY required; DDG fallback)
+  enrich_person         People Data Labs   (PDL_API_KEY required — free tier)
+  search_court_records  CourtListener      (free, no key needed)
+  check_sex_offender    NSOPW federal      (free, government API)
+  search_property       ATTOM / ESTATED    (paid — ATTOM_API_KEY or ESTATED_API_KEY)
+  search_sec_edgar      SEC EDGAR          (free, no key needed)
+  search_github         GitHub REST API    (free; GITHUB_TOKEN raises rate limit)
+  search_patents        PatentsView/USPTO  (free, no key needed; EPO_OPS_KEY for intl)
 """
 
 from .web_search import web_search
@@ -18,6 +19,7 @@ from .sex_offender_check import check_sex_offender_registry
 from .property_records import search_property_records
 from .sec_edgar import search_sec_edgar
 from .github_api import search_github
+from .patent_search import search_patents
 
 
 TOOL_DEFINITIONS = [
@@ -259,6 +261,43 @@ TOOL_DEFINITIONS = [
             "required": ["query"]
         }
     },
+
+    # ------------------------------------------------------------------
+    # 8. Patent search — PatentsView/USPTO (free) + EPO OPS (optional)
+    # ------------------------------------------------------------------
+    {
+        "name": "search_patents",
+        "description": (
+            "Search for patents where this person is listed as an inventor. "
+            "Searches PatentsView (official USPTO database) — free, no API key needed. "
+            "Returns: patent title, abstract, grant date, patent number, assignee company, "
+            "co-inventors, and USPTO/Google Patents URLs. "
+            "If EPO_OPS_KEY is set, also searches international patents (EP, PCT, WO)."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "first_name": {
+                    "type": "string",
+                    "description": "Inventor's first name."
+                },
+                "last_name": {
+                    "type": "string",
+                    "description": "Inventor's last name."
+                },
+                "company": {
+                    "type": "string",
+                    "description": "Optional assignee/company name to narrow results (useful for common names)."
+                },
+                "max_results": {
+                    "type": "integer",
+                    "description": "Max patents to return (default 20, max 100).",
+                    "default": 20
+                }
+            },
+            "required": ["first_name", "last_name"]
+        }
+    },
 ]
 
 
@@ -305,6 +344,12 @@ def execute_tool(name: str, input_data: dict) -> str:
         ),
         "search_github": lambda d: search_github(
             query=d.get("query", ""),
+        ),
+        "search_patents": lambda d: search_patents(
+            first_name=d.get("first_name", ""),
+            last_name=d.get("last_name", ""),
+            company=d.get("company"),
+            max_results=d.get("max_results", 20),
         ),
     }
 
